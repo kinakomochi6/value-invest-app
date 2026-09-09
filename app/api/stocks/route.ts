@@ -25,7 +25,7 @@ const getCachedStockBucket = unstable_cache(
       )
       .map((doc) => buildStockListItem(doc.id, doc.data()));
   },
-  ["stock-list-bucket-v3"],
+  ["stock-list-bucket-v4"],
   {
     revalidate: CACHE_TTL_SECONDS,
     tags: ["stock-list"],
