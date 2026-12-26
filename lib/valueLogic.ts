@@ -113,10 +113,9 @@ export function calculatePyo(data: StockRecord) {
   if (totalAssets <= 0) warnings.push("総資産が取得できていません。");
   if (totalLiabilities < 0) warnings.push("負債合計がマイナスのため計算結果を利用できません。");
 
-  const sec_profit = Math.max(0, getNumber(data, '有価証券_含み益_億'));
-  const tax_deduction = sec_profit * 0.3;
-  const adj_bs_asset = raw_adj_bs_asset - tax_deduction;
-      
+  // 2026-12-25承認の本番定義。時価計上済み有価証券の含み益から追加控除しない。
+  const adj_bs_asset = raw_adj_bs_asset;
+
   const market_val = getNumber(data, '不動産_時価_億');
   const book_val = getNumber(data, '不動産_簿価_億');
   let adj_re_val = 0;
@@ -181,7 +180,7 @@ export function calculatePyo(data: StockRecord) {
 
   return {
     倍率計算のみのBS: round2(raw_adj_bs_asset),
-    有価証券_税金控除額: round2(tax_deduction),
+    有価証券_税金控除額: 0,
     調整済み資産額_BS: round2(adj_bs_asset),
     調整済み不動産額: round2(adj_re_val),
     実質純資産: round2(realNetAssets),

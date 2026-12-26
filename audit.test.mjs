@@ -47,3 +47,24 @@ test('reason mapping matches actual calculatePyo warnings',()=>{
     assert.equal(r.held,1);
   }
 });
+
+import {calculatePyo} from './lib/valueLogic.ts';
+
+test('security gains cannot push stable net assets below the 5% floor', () => {
+  const map = Object.fromEntries(Object.keys(ASSET_MULTIPLIERS).map(k => [k, 0]));
+  const data = {
+    'B/S_分析分類': {...map, '投資_投資有価証券':100, '純資_非支配株主持分':0},
+    'B/S_分析分類バージョン':'1.0', 'B/S_検証状態':'verified',
+    '★資産合計':100, '★負債合計':95, '時価総額_億':10
+  };
+  const base = calculatePyo(data);
+  assert.equal(base.P_與, 2);
+  for (const gain of [-10,0,10]) {
+    const result = calculatePyo({...data,'有価証券_含み益_億':gain});
+    assert.equal(result.有価証券_税金控除額,0);
+    assert.equal(result.実質純資産,5);
+    assert.equal(result.P_與,base.P_與);
+  }
+  const re = calculatePyo({...data,'不動産_時価_億':20,'不動産_簿価_億':10});
+  assert.equal(re.調整済み不動産額,15.5);
+});
