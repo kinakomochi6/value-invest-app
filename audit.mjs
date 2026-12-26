@@ -2,6 +2,26 @@ import {readFileSync} from 'node:fs';
 import {calculatePyo} from './lib/valueLogic.ts';
 import {pathToFileURL} from 'node:url';
 
+// Accept private full snapshots only. The public list omits classification data.
+export function adapt(input) {
+  const record = x => x && typeof x === 'object' && !Array.isArray(x);
+  if (!record(input) && !Array.isArray(input)) throw Error('invalid snapshot');
+  const rows = Array.isArray(input) ? input : Object.entries(input).map(([code,data])=>({code,data}));
+  if (!rows.length) throw Error('empty snapshot');
+  return rows.map(row => {
+    if (!record(row)) throw Error('invalid row');
+    const {code, id, data, ...rest} = row;
+    const raw = 'data' in row ? data : rest;
+    if (!record(raw) || 'fields' in raw || 'bsReliability' in raw || 'pyo' in raw)
+      throw Error('use complete untyped company data, not list API or Firestore REST fields');
+    if (code != null && id != null && String(code)!==String(id))
+      throw Error('ambiguous code');
+    const key = String(code ?? id ?? '').trim().toUpperCase();
+    if (!/^[0-9][0-9A-Z]{3}$/.test(key)) throw Error('invalid code');
+    return {code:key, data:raw};
+  });
+}
+
 export function stats(rows) {
   const primary={}, multiple={}, seen=new Set();
   let published=0;
@@ -26,5 +46,5 @@ export function stats(rows) {
   return {total:seen.size,published,held:seen.size-published,primary,multiple};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
-  console.log(JSON.stringify(stats(JSON.parse(readFileSync(0,'utf8'))),null,2));
+  console.log(JSON.stringify(stats(adapt(JSON.parse(readFileSync(0,'utf8')))),null,2));
 }
